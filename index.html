@@ -1,0 +1,809 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CPM Network — Building Construction</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0d1117;
+    --surface: #161b22;
+    --surface2: #1c2128;
+    --border: #30363d;
+    --text: #e6edf3;
+    --text-muted: #8b949e;
+    --cp-fill: #1a0e0e;
+    --cp-border: #c0392b;
+    --cp-text: #ff6b6b;
+    --cp-badge: #c0392b;
+    --nc-fill: #0e1a10;
+    --nc-border: #2ea043;
+    --nc-text: #56d364;
+    --nc-badge: #238636;
+    --accent: #f78166;
+    --accent2: #79c0ff;
+    --gold: #e3b341;
+    --purple: #a371f7;
+    --teal: #39d0d0;
+    --orange: #fb8500;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    font-family: 'DM Sans', sans-serif;
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  .header {
+    padding: 28px 28px 0;
+    position: relative;
+  }
+
+  .header-grid {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 20px;
+    flex-wrap: wrap;
+  }
+
+  .title-block h1 {
+    font-family: 'Space Mono', monospace;
+    font-size: 22px;
+    font-weight: 700;
+    color: var(--text);
+    letter-spacing: -0.5px;
+    line-height: 1.2;
+  }
+
+  .title-block .sub {
+    font-size: 12px;
+    color: var(--text-muted);
+    margin-top: 4px;
+    font-family: 'Space Mono', monospace;
+    letter-spacing: 0.5px;
+  }
+
+  .stats-row {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-top: 20px;
+  }
+
+  .stat {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 16px;
+    text-align: center;
+    min-width: 80px;
+  }
+
+  .stat .val {
+    font-family: 'Space Mono', monospace;
+    font-size: 20px;
+    font-weight: 700;
+    display: block;
+    line-height: 1;
+  }
+
+  .stat .lbl {
+    font-size: 10px;
+    color: var(--text-muted);
+    margin-top: 4px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+
+  .stat.cp .val { color: var(--cp-text); }
+  .stat.nc .val { color: var(--nc-text); }
+  .stat.total .val { color: var(--gold); }
+  .stat.days .val { color: var(--accent2); }
+
+  .controls-bar {
+    padding: 14px 28px;
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    align-items: center;
+    border-bottom: 1px solid var(--border);
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    background: rgba(13,17,23,0.95);
+    backdrop-filter: blur(10px);
+  }
+
+  .pill {
+    padding: 5px 14px;
+    border-radius: 20px;
+    border: 1px solid var(--border);
+    background: transparent;
+    font-size: 11px;
+    cursor: pointer;
+    color: var(--text-muted);
+    font-family: 'DM Sans', sans-serif;
+    letter-spacing: 0.3px;
+    transition: all .15s;
+    white-space: nowrap;
+  }
+
+  .pill:hover { border-color: var(--text-muted); color: var(--text); }
+  .pill.active { background: var(--surface2); color: var(--accent2); border-color: var(--accent2); }
+  .pill.pill-cp { color: var(--cp-text); border-color: var(--cp-border); }
+  .pill.pill-cp.active { background: var(--cp-fill); color: var(--cp-text); border-color: var(--cp-text); }
+
+  .legend {
+    display: flex;
+    gap: 16px;
+    align-items: center;
+    flex-wrap: wrap;
+    margin-left: auto;
+  }
+
+  .leg-item {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 11px;
+    color: var(--text-muted);
+  }
+
+  .leg-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+  }
+
+  .canvas-wrap {
+    overflow: auto;
+    padding: 20px 28px;
+    max-height: calc(100vh - 220px);
+  }
+
+  canvas { display: block; cursor: default; }
+
+  .tooltip {
+    position: fixed;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px 18px;
+    font-size: 12px;
+    max-width: 280px;
+    pointer-events: none;
+    z-index: 999;
+    box-shadow: 0 8px 32px rgba(0,0,0,0.5);
+    display: none;
+    font-family: 'DM Sans', sans-serif;
+  }
+
+  .tooltip h4 {
+    font-size: 13px;
+    font-weight: 600;
+    margin-bottom: 10px;
+    color: var(--text);
+    font-family: 'Space Mono', monospace;
+    letter-spacing: -0.3px;
+  }
+
+  .tooltip .phase-tag {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 4px;
+    font-size: 10px;
+    font-weight: 500;
+    margin-bottom: 10px;
+    background: var(--surface2);
+    color: var(--text-muted);
+    border: 1px solid var(--border);
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+  }
+
+  .tooltip-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px 12px;
+  }
+
+  .tooltip-row {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .tooltip-row .k {
+    font-size: 9px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: var(--text-muted);
+  }
+
+  .tooltip-row .v {
+    font-size: 13px;
+    font-weight: 600;
+    font-family: 'Space Mono', monospace;
+    color: var(--text);
+    margin-top: 1px;
+  }
+
+  .badge {
+    display: inline-block;
+    margin-top: 10px;
+    padding: 4px 10px;
+    border-radius: 6px;
+    font-size: 11px;
+    font-weight: 600;
+  }
+
+  .badge-cp { background: rgba(192,57,43,0.2); color: var(--cp-text); border: 1px solid var(--cp-border); }
+  .badge-nc { background: rgba(46,160,67,0.15); color: var(--nc-text); border: 1px solid var(--nc-border); }
+
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: var(--surface); }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-grid">
+    <div class="title-block">
+      <h1>CPM Network Diagram</h1>
+      <div class="sub">// Building Construction Project — Multi-floor Residential Complex</div>
+    </div>
+  </div>
+  <div class="stats-row">
+    <div class="stat days"><span class="val" id="s-days">0</span><span class="lbl">Total Days</span></div>
+    <div class="stat total"><span class="val" id="s-tasks">0</span><span class="lbl">Tasks</span></div>
+    <div class="stat cp"><span class="val" id="s-cp">0</span><span class="lbl">Critical</span></div>
+    <div class="stat nc"><span class="val" id="s-nc">0</span><span class="lbl">Non-Critical</span></div>
+    <div class="stat" style="--v-color: var(--purple)"><span class="val" style="color:var(--purple)" id="s-phases">0</span><span class="lbl">Phases</span></div>
+  </div>
+</div>
+
+<div class="controls-bar">
+  <div id="phase-pills" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;"></div>
+  <div class="legend">
+    <div class="leg-item"><div class="leg-dot" style="background:#c0392b"></div> Critical (TF=0)</div>
+    <div class="leg-item"><div class="leg-dot" style="background:#2ea043"></div> Non-critical</div>
+    <div class="leg-item"><div class="leg-dot" style="background:#39d0d0"></div> New branches</div>
+  </div>
+</div>
+
+<div class="canvas-wrap">
+  <canvas id="cpm-canvas"></canvas>
+</div>
+<div class="tooltip" id="tt"></div>
+
+<script>
+// ──────────────────────────────────────────────
+//  TASK DATA  (original 109 + new branches)
+// ──────────────────────────────────────────────
+const NEW_PHASES = new Set(["Safety","Smart Building","Green","MEP Coordination","Fire Protection","Landscaping+","Security"]);
+
+const tasks = [
+/* ── PLANNING ────────────────────────────────── */
+{id:1,name:"Planning",dur:26,pred:[],es:0,ef:26,ls:0,lf:26,tf:0,ff:0,cp:true,phase:"Planning"},
+{id:2,name:"Approval of drawing",dur:7,pred:[1],es:26,ef:33,ls:27,lf:34,tf:1,ff:1,cp:false,phase:"Planning"},
+{id:3,name:"Estimation cost",dur:8,pred:[1],es:26,ef:34,ls:26,lf:34,tf:0,ff:0,cp:true,phase:"Planning"},
+{id:4,name:"Taking permissions",dur:3,pred:[2,3],es:34,ef:37,ls:34,lf:37,tf:0,ff:0,cp:true,phase:"Planning"},
+{id:5,name:"Acquiring land",dur:4,pred:[4],es:37,ef:41,ls:37,lf:41,tf:0,ff:0,cp:true,phase:"Planning"},
+{id:6,name:"Hiring contractors",dur:4,pred:[4],es:37,ef:41,ls:37,lf:41,tf:0,ff:0,cp:true,phase:"Planning"},
+/* ── SITE WORK ───────────────────────────────── */
+{id:7,name:"Clear plot",dur:3,pred:[5,6],es:41,ef:44,ls:41,lf:44,tf:0,ff:0,cp:true,phase:"Site Work"},
+{id:8,name:"Mark boundaries",dur:3,pred:[7],es:44,ef:47,ls:44,lf:47,tf:0,ff:0,cp:true,phase:"Site Work"},
+{id:9,name:"Soil Testing",dur:2,pred:[8],es:47,ef:49,ls:47,lf:49,tf:0,ff:0,cp:true,phase:"Site Work"},
+/* ── EARTHWORK ───────────────────────────────── */
+{id:10,name:"Excavation",dur:7,pred:[9],es:49,ef:56,ls:49,lf:56,tf:0,ff:0,cp:true,phase:"Earthwork"},
+{id:11,name:"Layout & backfill",dur:5,pred:[10],es:56,ef:61,ls:56,lf:61,tf:0,ff:0,cp:true,phase:"Earthwork"},
+{id:12,name:"Fill plinth soil",dur:4,pred:[11],es:61,ef:65,ls:61,lf:65,tf:0,ff:0,cp:true,phase:"Earthwork"},
+{id:13,name:"Compaction",dur:8,pred:[12],es:65,ef:73,ls:65,lf:73,tf:0,ff:0,cp:true,phase:"Earthwork"},
+/* ── FOUNDATION ──────────────────────────────── */
+{id:14,name:"Levelling soil",dur:6,pred:[13],es:73,ef:79,ls:73,lf:79,tf:0,ff:0,cp:true,phase:"Foundation"},
+{id:15,name:"Pile driving",dur:10,pred:[14],es:79,ef:89,ls:79,lf:89,tf:0,ff:0,cp:true,phase:"Foundation"},
+{id:16,name:"Reinf. pile caps",dur:5,pred:[15],es:89,ef:94,ls:89,lf:94,tf:0,ff:0,cp:true,phase:"Foundation"},
+{id:17,name:"Concrete pile caps",dur:6,pred:[16],es:94,ef:100,ls:94,lf:100,tf:0,ff:0,cp:true,phase:"Foundation"},
+{id:18,name:"Foundation insp.",dur:1,pred:[17],es:100,ef:101,ls:100,lf:101,tf:0,ff:0,cp:true,phase:"Foundation"},
+/* ── DRAINAGE ────────────────────────────────── */
+{id:19,name:"Pipe laying",dur:3,pred:[18],es:101,ef:104,ls:101,lf:104,tf:0,ff:0,cp:true,phase:"Drainage"},
+{id:20,name:"Bore construction",dur:2,pred:[18],es:101,ef:103,ls:102,lf:104,tf:1,ff:1,cp:false,phase:"Drainage"},
+{id:21,name:"Concrete curing",dur:25,pred:[19,20],es:104,ef:129,ls:104,lf:129,tf:0,ff:0,cp:true,phase:"Drainage"},
+/* ── STRUCTURAL FLOORS GF-F6 ─────────────────── */
+{id:22,name:"Shutter Col (GF)",dur:3,pred:[21],es:129,ef:132,ls:129,lf:132,tf:0,ff:0,cp:true,phase:"GF"},
+{id:23,name:"Shutter Beam (GF)",dur:3,pred:[22],es:132,ef:135,ls:132,lf:135,tf:0,ff:0,cp:true,phase:"GF"},
+{id:24,name:"Cure Col (GF)",dur:7,pred:[23],es:135,ef:142,ls:135,lf:142,tf:0,ff:0,cp:true,phase:"GF"},
+{id:25,name:"Cure Beam (GF)",dur:7,pred:[23],es:135,ef:142,ls:135,lf:142,tf:0,ff:0,cp:true,phase:"GF"},
+{id:26,name:"Slab Prep (GF)",dur:7,pred:[24,25],es:142,ef:149,ls:142,lf:149,tf:0,ff:0,cp:true,phase:"GF"},
+{id:27,name:"Slab Place (GF)",dur:2,pred:[26],es:149,ef:151,ls:149,lf:151,tf:0,ff:0,cp:true,phase:"GF"},
+{id:28,name:"Brick+Plaster (GF)",dur:3,pred:[27],es:151,ef:154,ls:151,lf:154,tf:0,ff:0,cp:true,phase:"GF"},
+{id:29,name:"Curing (GF)",dur:7,pred:[28],es:154,ef:161,ls:154,lf:161,tf:0,ff:0,cp:true,phase:"GF"},
+{id:30,name:"Shutter Col (F1)",dur:3,pred:[29],es:161,ef:164,ls:161,lf:164,tf:0,ff:0,cp:true,phase:"F1"},
+{id:31,name:"Shutter Beam (F1)",dur:3,pred:[30],es:164,ef:167,ls:164,lf:167,tf:0,ff:0,cp:true,phase:"F1"},
+{id:32,name:"Cure (F1)",dur:7,pred:[31],es:167,ef:174,ls:167,lf:174,tf:0,ff:0,cp:true,phase:"F1"},
+{id:33,name:"Cure Beam (F1)",dur:7,pred:[31],es:167,ef:174,ls:167,lf:174,tf:0,ff:0,cp:true,phase:"F1"},
+{id:34,name:"Slab Prep (F1)",dur:7,pred:[32,33],es:174,ef:181,ls:174,lf:181,tf:0,ff:0,cp:true,phase:"F1"},
+{id:35,name:"Slab Place (F1)",dur:2,pred:[34],es:181,ef:183,ls:181,lf:183,tf:0,ff:0,cp:true,phase:"F1"},
+{id:36,name:"Brick+Plaster (F1)",dur:3,pred:[35],es:183,ef:186,ls:183,lf:186,tf:0,ff:0,cp:true,phase:"F1"},
+{id:37,name:"Curing (F1)",dur:7,pred:[36],es:186,ef:193,ls:186,lf:193,tf:0,ff:0,cp:true,phase:"F1"},
+{id:38,name:"Shutter Col (F2)",dur:3,pred:[37],es:193,ef:196,ls:193,lf:196,tf:0,ff:0,cp:true,phase:"F2"},
+{id:39,name:"Shutter Beam (F2)",dur:3,pred:[38],es:196,ef:199,ls:196,lf:199,tf:0,ff:0,cp:true,phase:"F2"},
+{id:40,name:"Cure (F2)",dur:7,pred:[39],es:199,ef:206,ls:199,lf:206,tf:0,ff:0,cp:true,phase:"F2"},
+{id:41,name:"Cure Beam (F2)",dur:7,pred:[39],es:199,ef:206,ls:199,lf:206,tf:0,ff:0,cp:true,phase:"F2"},
+{id:42,name:"Slab Prep (F2)",dur:7,pred:[40,41],es:206,ef:213,ls:206,lf:213,tf:0,ff:0,cp:true,phase:"F2"},
+{id:43,name:"Slab Place (F2)",dur:2,pred:[42],es:213,ef:215,ls:213,lf:215,tf:0,ff:0,cp:true,phase:"F2"},
+{id:44,name:"Brick+Plaster (F2)",dur:3,pred:[43],es:215,ef:218,ls:215,lf:218,tf:0,ff:0,cp:true,phase:"F2"},
+{id:45,name:"Curing (F2)",dur:7,pred:[44],es:218,ef:225,ls:218,lf:225,tf:0,ff:0,cp:true,phase:"F2"},
+{id:46,name:"Shutter Col (F3)",dur:3,pred:[45],es:225,ef:228,ls:225,lf:228,tf:0,ff:0,cp:true,phase:"F3"},
+{id:47,name:"Shutter Beam (F3)",dur:3,pred:[46],es:228,ef:231,ls:228,lf:231,tf:0,ff:0,cp:true,phase:"F3"},
+{id:48,name:"Cure (F3)",dur:7,pred:[47],es:231,ef:238,ls:231,lf:238,tf:0,ff:0,cp:true,phase:"F3"},
+{id:49,name:"Cure Beam (F3)",dur:7,pred:[47],es:231,ef:238,ls:231,lf:238,tf:0,ff:0,cp:true,phase:"F3"},
+{id:50,name:"Slab Prep (F3)",dur:7,pred:[48,49],es:238,ef:245,ls:238,lf:245,tf:0,ff:0,cp:true,phase:"F3"},
+{id:51,name:"Slab Place (F3)",dur:2,pred:[50],es:245,ef:247,ls:245,lf:247,tf:0,ff:0,cp:true,phase:"F3"},
+{id:52,name:"Brick+Plaster (F3)",dur:3,pred:[51],es:247,ef:250,ls:247,lf:250,tf:0,ff:0,cp:true,phase:"F3"},
+{id:53,name:"Curing (F3)",dur:7,pred:[52],es:250,ef:257,ls:250,lf:257,tf:0,ff:0,cp:true,phase:"F3"},
+{id:54,name:"Shutter Col (F4)",dur:3,pred:[53],es:257,ef:260,ls:257,lf:260,tf:0,ff:0,cp:true,phase:"F4"},
+{id:55,name:"Shutter Beam (F4)",dur:3,pred:[54],es:260,ef:263,ls:260,lf:263,tf:0,ff:0,cp:true,phase:"F4"},
+{id:56,name:"Cure (F4)",dur:7,pred:[55],es:263,ef:270,ls:263,lf:270,tf:0,ff:0,cp:true,phase:"F4"},
+{id:57,name:"Cure Beam (F4)",dur:7,pred:[55],es:263,ef:270,ls:263,lf:270,tf:0,ff:0,cp:true,phase:"F4"},
+{id:58,name:"Slab Prep (F4)",dur:7,pred:[56,57],es:270,ef:277,ls:270,lf:277,tf:0,ff:0,cp:true,phase:"F4"},
+{id:59,name:"Slab Place (F4)",dur:2,pred:[58],es:277,ef:279,ls:277,lf:279,tf:0,ff:0,cp:true,phase:"F4"},
+{id:60,name:"Brick+Plaster (F4)",dur:3,pred:[59],es:279,ef:282,ls:279,lf:282,tf:0,ff:0,cp:true,phase:"F4"},
+{id:61,name:"Curing (F4)",dur:7,pred:[60],es:282,ef:289,ls:282,lf:289,tf:0,ff:0,cp:true,phase:"F4"},
+{id:62,name:"Shutter Col (F5)",dur:3,pred:[61],es:289,ef:292,ls:289,lf:292,tf:0,ff:0,cp:true,phase:"F5"},
+{id:63,name:"Shutter Beam (F5)",dur:3,pred:[62],es:292,ef:295,ls:292,lf:295,tf:0,ff:0,cp:true,phase:"F5"},
+{id:64,name:"Cure (F5)",dur:7,pred:[63],es:295,ef:302,ls:295,lf:302,tf:0,ff:0,cp:true,phase:"F5"},
+{id:65,name:"Cure Beam (F5)",dur:7,pred:[63],es:295,ef:302,ls:295,lf:302,tf:0,ff:0,cp:true,phase:"F5"},
+{id:66,name:"Slab Prep (F5)",dur:7,pred:[64,65],es:302,ef:309,ls:302,lf:309,tf:0,ff:0,cp:true,phase:"F5"},
+{id:67,name:"Slab Place (F5)",dur:2,pred:[66],es:309,ef:311,ls:309,lf:311,tf:0,ff:0,cp:true,phase:"F5"},
+{id:68,name:"Brick+Plaster (F5)",dur:3,pred:[67],es:311,ef:314,ls:311,lf:314,tf:0,ff:0,cp:true,phase:"F5"},
+{id:69,name:"Curing (F5)",dur:7,pred:[68],es:314,ef:321,ls:314,lf:321,tf:0,ff:0,cp:true,phase:"F5"},
+{id:70,name:"Shutter Col (F6)",dur:3,pred:[69],es:321,ef:324,ls:321,lf:324,tf:0,ff:0,cp:true,phase:"F6"},
+{id:71,name:"Shutter Beam (F6)",dur:3,pred:[70],es:324,ef:327,ls:324,lf:327,tf:0,ff:0,cp:true,phase:"F6"},
+{id:72,name:"Cure (F6)",dur:7,pred:[71],es:327,ef:334,ls:327,lf:334,tf:0,ff:0,cp:true,phase:"F6"},
+{id:73,name:"Cure Beam (F6)",dur:7,pred:[71],es:327,ef:334,ls:327,lf:334,tf:0,ff:0,cp:true,phase:"F6"},
+{id:74,name:"Slab Prep (F6)",dur:7,pred:[72,73],es:334,ef:341,ls:334,lf:341,tf:0,ff:0,cp:true,phase:"F6"},
+{id:75,name:"Slab Place (F6)",dur:2,pred:[74],es:341,ef:343,ls:341,lf:343,tf:0,ff:0,cp:true,phase:"F6"},
+{id:76,name:"Brick+Plaster (F6)",dur:3,pred:[75],es:343,ef:346,ls:343,lf:346,tf:0,ff:0,cp:true,phase:"F6"},
+{id:77,name:"Curing (F6)",dur:7,pred:[76],es:346,ef:353,ls:346,lf:353,tf:0,ff:0,cp:true,phase:"F6"},
+/* ── ROOFING ──────────────────────────────────── */
+{id:78,name:"Terrace concrete",dur:10,pred:[77],es:353,ef:363,ls:375,lf:385,tf:22,ff:0,cp:false,phase:"Roofing"},
+{id:79,name:"Roof waterproofing",dur:8,pred:[78],es:363,ef:371,ls:385,lf:393,tf:22,ff:0,cp:false,phase:"Roofing"},
+/* ── STAIRCASE ────────────────────────────────── */
+{id:80,name:"Stair excavation",dur:3,pred:[21],es:129,ef:132,ls:373,lf:376,tf:244,ff:0,cp:false,phase:"Staircase"},
+{id:81,name:"Stair foundation",dur:5,pred:[80],es:132,ef:137,ls:376,lf:381,tf:244,ff:216,cp:false,phase:"Staircase"},
+{id:82,name:"Staircase frame",dur:6,pred:[81,77],es:353,ef:359,ls:381,lf:387,tf:28,ff:0,cp:false,phase:"Staircase"},
+{id:83,name:"Staircase comps",dur:6,pred:[82],es:359,ef:365,ls:387,lf:393,tf:28,ff:28,cp:false,phase:"Staircase"},
+/* ── DOORS & WINDOWS ─────────────────────────── */
+{id:84,name:"Door/window frames",dur:25,pred:[77],es:353,ef:378,ls:353,lf:378,tf:0,ff:0,cp:true,phase:"Doors & Windows"},
+{id:85,name:"Install D/W",dur:15,pred:[84],es:378,ef:393,ls:378,lf:393,tf:0,ff:0,cp:true,phase:"Doors & Windows"},
+/* ── PLUMBING ────────────────────────────────── */
+{id:86,name:"Plumbing layout",dur:8,pred:[21],es:129,ef:137,ls:363,lf:371,tf:234,ff:216,cp:false,phase:"Plumbing"},
+{id:87,name:"Floor plumbing",dur:14,pred:[86,77],es:353,ef:367,ls:371,lf:385,tf:18,ff:0,cp:false,phase:"Plumbing"},
+{id:88,name:"Sanitary appls",dur:8,pred:[87],es:367,ef:375,ls:385,lf:393,tf:18,ff:18,cp:false,phase:"Plumbing"},
+/* ── HVAC ────────────────────────────────────── */
+{id:89,name:"HVAC layout",dur:3,pred:[21],es:129,ef:132,ls:381,lf:384,tf:252,ff:221,cp:false,phase:"HVAC"},
+{id:90,name:"HVAC indoor units",dur:4,pred:[89,77],es:353,ef:357,ls:384,lf:388,tf:31,ff:0,cp:false,phase:"HVAC"},
+{id:91,name:"HVAC central plant",dur:5,pred:[90],es:357,ef:362,ls:388,lf:393,tf:31,ff:31,cp:false,phase:"HVAC"},
+/* ── INTERIOR ────────────────────────────────── */
+{id:92,name:"Smoothen cement",dur:18,pred:[79,83,85,88,91],es:393,ef:411,ls:393,lf:411,tf:0,ff:0,cp:true,phase:"Interior"},
+{id:93,name:"Tiling (6 floors)",dur:35,pred:[92],es:411,ef:446,ls:411,lf:446,tf:0,ff:0,cp:true,phase:"Interior"},
+{id:94,name:"Wall finishes",dur:20,pred:[92],es:411,ef:431,ls:426,lf:446,tf:15,ff:15,cp:false,phase:"Interior"},
+{id:95,name:"Insulation walls",dur:18,pred:[92],es:411,ef:429,ls:420,lf:438,tf:9,ff:0,cp:false,phase:"Interior"},
+{id:96,name:"Drywall acoustic",dur:8,pred:[95],es:429,ef:437,ls:438,lf:446,tf:9,ff:9,cp:false,phase:"Interior"},
+{id:97,name:"Balcony railings",dur:2,pred:[79],es:371,ef:373,ls:444,lf:446,tf:73,ff:73,cp:false,phase:"Interior"},
+{id:98,name:"Painting & paper",dur:50,pred:[93,94,96,97],es:446,ef:496,ls:446,lf:496,tf:0,ff:0,cp:true,phase:"Interior"},
+{id:99,name:"Internal cleaning",dur:10,pred:[98],es:496,ef:506,ls:496,lf:506,tf:0,ff:0,cp:true,phase:"Interior"},
+/* ── ELECTRICAL ──────────────────────────────── */
+{id:100,name:"Elevators",dur:50,pred:[79],es:371,ef:421,ls:456,lf:506,tf:85,ff:85,cp:false,phase:"Electrical"},
+{id:101,name:"Set electric boxes",dur:4,pred:[21],es:129,ef:133,ls:476,lf:480,tf:347,ff:0,cp:false,phase:"Electrical"},
+{id:102,name:"Service panel",dur:3,pred:[101],es:133,ef:136,ls:480,lf:483,tf:347,ff:217,cp:false,phase:"Electrical"},
+{id:103,name:"Electrical wiring",dur:23,pred:[102,77],es:353,ef:376,ls:483,lf:506,tf:130,ff:130,cp:false,phase:"Electrical"},
+/* ── EXTERIOR ────────────────────────────────── */
+{id:104,name:"Exterior painting",dur:55,pred:[79],es:371,ef:426,ls:441,lf:496,tf:70,ff:0,cp:false,phase:"Exterior"},
+{id:105,name:"Landscaping",dur:25,pred:[79],es:371,ef:396,ls:471,lf:496,tf:100,ff:30,cp:false,phase:"Exterior"},
+{id:106,name:"Exterior cleaning",dur:10,pred:[104,105],es:426,ef:436,ls:496,lf:506,tf:70,ff:70,cp:false,phase:"Exterior"},
+/* ── FINAL ───────────────────────────────────── */
+{id:107,name:"Final inspection",dur:4,pred:[99,100,103,106],es:506,ef:510,ls:506,lf:510,tf:0,ff:0,cp:true,phase:"Final"},
+{id:108,name:"Cleanup occupancy",dur:8,pred:[107],es:510,ef:518,ls:510,lf:518,tf:0,ff:0,cp:true,phase:"Final"},
+{id:109,name:"Final walkthrough",dur:4,pred:[108],es:518,ef:522,ls:518,lf:522,tf:0,ff:0,cp:true,phase:"Final"},
+
+/* ══════════════════════════════════════════════
+   NEW BRANCHES ADDED
+   ══════════════════════════════════════════════ */
+
+/* ── FIRE PROTECTION ─────────────────────────── */
+{id:110,name:"Fire protection plan",dur:5,pred:[4],es:37,ef:42,ls:460,lf:465,tf:423,ff:0,cp:false,phase:"Fire Protection"},
+{id:111,name:"Fire riser mains",dur:8,pred:[110,77],es:353,ef:361,ls:465,lf:473,tf:112,ff:0,cp:false,phase:"Fire Protection"},
+{id:112,name:"Sprinkler install",dur:12,pred:[111],es:361,ef:373,ls:473,lf:485,tf:112,ff:0,cp:false,phase:"Fire Protection"},
+{id:113,name:"Fire alarm system",dur:10,pred:[112],es:373,ef:383,ls:485,lf:495,tf:112,ff:0,cp:false,phase:"Fire Protection"},
+{id:114,name:"Extinguishers",dur:3,pred:[113],es:383,ef:386,ls:495,lf:498,tf:112,ff:0,cp:false,phase:"Fire Protection"},
+{id:115,name:"Fire commissioning",dur:8,pred:[114],es:386,ef:394,ls:498,lf:506,tf:112,ff:112,cp:false,phase:"Fire Protection"},
+
+/* ── SMART BUILDING ──────────────────────────── */
+{id:116,name:"BMS design",dur:6,pred:[4],es:37,ef:43,ls:458,lf:464,tf:421,ff:0,cp:false,phase:"Smart Building"},
+{id:117,name:"BMS backbone cable",dur:10,pred:[116,77],es:353,ef:363,ls:464,lf:474,tf:111,ff:0,cp:false,phase:"Smart Building"},
+{id:118,name:"IoT sensors install",dur:8,pred:[117],es:363,ef:371,ls:474,lf:482,tf:111,ff:0,cp:false,phase:"Smart Building"},
+{id:119,name:"Smart lighting",dur:7,pred:[118],es:371,ef:378,ls:482,lf:489,tf:111,ff:0,cp:false,phase:"Smart Building"},
+{id:120,name:"BMS integration",dur:12,pred:[119],es:378,ef:390,ls:489,lf:501,tf:111,ff:0,cp:false,phase:"Smart Building"},
+{id:121,name:"BMS commissioning",dur:5,pred:[120],es:390,ef:395,ls:501,lf:506,tf:111,ff:111,cp:false,phase:"Smart Building"},
+
+/* ── SAFETY SYSTEMS ──────────────────────────── */
+{id:122,name:"Safety plan",dur:4,pred:[6],es:41,ef:45,ls:462,lf:466,tf:421,ff:0,cp:false,phase:"Safety"},
+{id:123,name:"CCTV backbone",dur:6,pred:[122,77],es:353,ef:359,ls:466,lf:472,tf:113,ff:0,cp:false,phase:"Safety"},
+{id:124,name:"CCTV cameras",dur:8,pred:[123],es:359,ef:367,ls:472,lf:480,tf:113,ff:0,cp:false,phase:"Safety"},
+{id:125,name:"Access control",dur:7,pred:[124],es:367,ef:374,ls:480,lf:487,tf:113,ff:0,cp:false,phase:"Safety"},
+{id:126,name:"Intercom/video",dur:5,pred:[125],es:374,ef:379,ls:487,lf:492,tf:113,ff:0,cp:false,phase:"Safety"},
+{id:127,name:"Security test",dur:4,pred:[126],es:379,ef:383,ls:492,lf:496,tf:113,ff:0,cp:false,phase:"Safety"},
+{id:128,name:"Security handover",dur:10,pred:[127],es:383,ef:393,ls:496,lf:506,tf:113,ff:113,cp:false,phase:"Safety"},
+
+/* ── GREEN / SUSTAINABILITY ───────────────────── */
+{id:129,name:"LEED planning",dur:5,pred:[3],es:34,ef:39,ls:459,lf:464,tf:425,ff:0,cp:false,phase:"Green"},
+{id:130,name:"Solar panel design",dur:8,pred:[129],es:39,ef:47,ls:464,lf:472,tf:425,ff:0,cp:false,phase:"Green"},
+{id:131,name:"Rainwater harvest",dur:6,pred:[18],es:101,ef:107,ls:472,lf:478,tf:371,ff:0,cp:false,phase:"Green"},
+{id:132,name:"Solar install",dur:10,pred:[130,79],es:371,ef:381,ls:478,lf:488,tf:107,ff:0,cp:false,phase:"Green"},
+{id:133,name:"Green roof layer",dur:8,pred:[79],es:371,ef:379,ls:480,lf:488,tf:109,ff:0,cp:false,phase:"Green"},
+{id:134,name:"EV charging bays",dur:6,pred:[18],es:101,ef:107,ls:482,lf:488,tf:381,ff:0,cp:false,phase:"Green"},
+{id:135,name:"Energy audit",dur:8,pred:[132,133,134],es:381,ef:389,ls:488,lf:496,tf:107,ff:0,cp:false,phase:"Green"},
+{id:136,name:"LEED certification",dur:10,pred:[135],es:389,ef:399,ls:496,lf:506,tf:107,ff:107,cp:false,phase:"Green"},
+
+/* ── MEP COORDINATION ────────────────────────── */
+{id:137,name:"MEP design review",dur:7,pred:[4],es:37,ef:44,ls:456,lf:463,tf:419,ff:0,cp:false,phase:"MEP Coordination"},
+{id:138,name:"Pipe-elec coord.",dur:5,pred:[137,21],es:129,ef:134,ls:463,lf:468,tf:334,ff:295,cp:false,phase:"MEP Coordination"},
+{id:139,name:"MEP clash detect",dur:4,pred:[138],es:134,ef:138,ls:468,lf:472,tf:334,ff:0,cp:false,phase:"MEP Coordination"},
+{id:140,name:"MEP mock-up floor",dur:6,pred:[139,77],es:353,ef:359,ls:472,lf:478,tf:119,ff:0,cp:false,phase:"MEP Coordination"},
+{id:141,name:"MEP final check",dur:5,pred:[140],es:359,ef:364,ls:478,lf:483,tf:119,ff:0,cp:false,phase:"MEP Coordination"},
+{id:142,name:"As-built drawings",dur:23,pred:[141],es:364,ef:387,ls:483,lf:506,tf:119,ff:119,cp:false,phase:"MEP Coordination"},
+
+/* ── LANDSCAPING+ ────────────────────────────── */
+{id:143,name:"Landscape design",dur:8,pred:[5],es:41,ef:49,ls:462,lf:470,tf:421,ff:372,cp:false,phase:"Landscaping+"},
+{id:144,name:"Irrigation system",dur:6,pred:[143,79],es:371,ef:377,ls:470,lf:476,tf:99,ff:0,cp:false,phase:"Landscaping+"},
+{id:145,name:"Lawn & trees",dur:10,pred:[144],es:377,ef:387,ls:476,lf:486,tf:99,ff:0,cp:false,phase:"Landscaping+"},
+{id:146,name:"Outdoor lighting",dur:7,pred:[145],es:387,ef:394,ls:486,lf:493,tf:99,ff:0,cp:false,phase:"Landscaping+"},
+{id:147,name:"Hardscape paving",dur:8,pred:[143,79],es:371,ef:379,ls:478,lf:486,tf:107,ff:0,cp:false,phase:"Landscaping+"},
+{id:148,name:"Boundary wall",dur:5,pred:[147],es:379,ef:384,ls:486,lf:491,tf:107,ff:0,cp:false,phase:"Landscaping+"},
+{id:149,name:"Site handover",dur:15,pred:[146,148],es:394,ef:409,ls:491,lf:506,tf:97,ff:97,cp:false,phase:"Landscaping+"},
+
+/* ── SECURITY (Gate/Parking) ─────────────────── */
+{id:150,name:"Parking design",dur:5,pred:[5],es:41,ef:46,ls:465,lf:470,tf:424,ff:0,cp:false,phase:"Security"},
+{id:151,name:"Parking markers",dur:4,pred:[150,79],es:371,ef:375,ls:470,lf:474,tf:99,ff:0,cp:false,phase:"Security"},
+{id:152,name:"Gate barrier",dur:3,pred:[151],es:375,ef:378,ls:474,lf:477,tf:99,ff:0,cp:false,phase:"Security"},
+{id:153,name:"Guard room",dur:6,pred:[152],es:378,ef:384,ls:477,lf:483,tf:99,ff:0,cp:false,phase:"Security"},
+{id:154,name:"Perimeter fencing",dur:8,pred:[7],es:44,ef:52,ls:474,lf:482,tf:430,ff:378,cp:false,phase:"Security"},
+{id:155,name:"Security commissn",dur:24,pred:[153,154],es:384,ef:408,ls:482,lf:506,tf:98,ff:98,cp:false,phase:"Security"},
+];
+
+const taskMap = {};
+tasks.forEach(t => taskMap[t.id] = t);
+
+// ── PHASE COLOR MAP ───────────────────────────────
+const PHASE_COLORS = {
+  "Planning":       {fill:"#0d1a2d",border:"#1f6feb",text:"#79c0ff"},
+  "Site Work":      {fill:"#1a1200",border:"#b08800",text:"#e3b341"},
+  "Earthwork":      {fill:"#1a0d00",border:"#c06000",text:"#ffa657"},
+  "Foundation":     {fill:"#1a0600",border:"#c04000",text:"#ff8a65"},
+  "Drainage":       {fill:"#001a1a",border:"#007a80",text:"#39d0d0"},
+  "GF":             {fill:"#1a0e0e",border:"#c0392b",text:"#ff6b6b"},
+  "F1":             {fill:"#1a0e0e",border:"#c0392b",text:"#ff6b6b"},
+  "F2":             {fill:"#1a0e0e",border:"#c0392b",text:"#ff6b6b"},
+  "F3":             {fill:"#1a0e0e",border:"#c0392b",text:"#ff6b6b"},
+  "F4":             {fill:"#1a0e0e",border:"#c0392b",text:"#ff6b6b"},
+  "F5":             {fill:"#1a0e0e",border:"#c0392b",text:"#ff6b6b"},
+  "F6":             {fill:"#1a0e0e",border:"#c0392b",text:"#ff6b6b"},
+  "Roofing":        {fill:"#1a1500",border:"#b59000",text:"#dca800"},
+  "Staircase":      {fill:"#0e1a10",border:"#2ea043",text:"#56d364"},
+  "Doors & Windows":{fill:"#0e1a10",border:"#2ea043",text:"#56d364"},
+  "Plumbing":       {fill:"#0e1a10",border:"#2ea043",text:"#56d364"},
+  "HVAC":           {fill:"#0e1a10",border:"#2ea043",text:"#56d364"},
+  "Interior":       {fill:"#1a0e0e",border:"#c0392b",text:"#ff6b6b"},
+  "Electrical":     {fill:"#1a1000",border:"#c07000",text:"#ffc030"},
+  "Exterior":       {fill:"#0e1a10",border:"#2ea043",text:"#56d364"},
+  "Final":          {fill:"#1a0e0e",border:"#c0392b",text:"#ff6b6b"},
+  // New branches
+  "Fire Protection":{fill:"#1a0505",border:"#e05050",text:"#ff9090"},
+  "Smart Building": {fill:"#05051a",border:"#6060e0",text:"#a0a0ff"},
+  "Safety":         {fill:"#1a1005",border:"#d0a030",text:"#ffd060"},
+  "Green":          {fill:"#051a08",border:"#30b050",text:"#70e090"},
+  "MEP Coordination":{fill:"#051510",border:"#20a080",text:"#50d0b0"},
+  "Landscaping+":   {fill:"#051a0a",border:"#40c060",text:"#80e0a0"},
+  "Security":       {fill:"#0f0f1a",border:"#8080c0",text:"#b0b0f0"},
+};
+
+function getPC(phase) {
+  return PHASE_COLORS[phase] || {fill:"#161b22",border:"#30363d",text:"#8b949e"};
+}
+
+// ── PHASES & FILTERS ──────────────────────────────
+const allPhases = [...new Set(tasks.map(t => t.phase))];
+const phases = ["All", ...allPhases];
+
+let activePhase = "All";
+let activeCPOnly = false;
+let hoveredTaskId = null;
+
+// Populate stats
+document.getElementById('s-days').textContent = 522;
+document.getElementById('s-tasks').textContent = tasks.length;
+document.getElementById('s-cp').textContent = tasks.filter(t=>t.cp).length;
+document.getElementById('s-nc').textContent = tasks.filter(t=>!t.cp).length;
+document.getElementById('s-phases').textContent = allPhases.length;
+
+// ── PILLS ─────────────────────────────────────────
+const pillsEl = document.getElementById('phase-pills');
+
+const cpPill = document.createElement('button');
+cpPill.className = 'pill pill-cp';
+cpPill.textContent = '★ Critical only';
+cpPill.onclick = () => { activeCPOnly = !activeCPOnly; cpPill.classList.toggle('active', activeCPOnly); render(); };
+pillsEl.appendChild(cpPill);
+
+const sep = document.createElement('div');
+sep.style.cssText = 'width:1px;height:20px;background:#30363d;margin:0 4px';
+pillsEl.appendChild(sep);
+
+phases.forEach(ph => {
+  const b = document.createElement('button');
+  b.className = 'pill' + (ph === 'All' ? ' active' : '');
+  const isNew = NEW_PHASES.has(ph);
+  b.textContent = isNew ? '✦ ' + ph : ph;
+  if (isNew) b.style.cssText = 'color:#39d0d0;border-color:#39d0d066';
+  b.onclick = () => {
+    activePhase = ph;
+    pillsEl.querySelectorAll('.pill:not(.pill-cp)').forEach(x => x.classList.remove('active'));
+    b.classList.add('active');
+    render();
+  };
+  pillsEl.appendChild(b);
+});
+
+// ── CANVAS SETUP ──────────────────────────────────
+const canvas = document.getElementById('cpm-canvas');
+const ctx = canvas.getContext('2d');
+const tt = document.getElementById('tt');
+
+const NW = 124, NH = 58, PADX = 22, PADY = 18;
+let hitBoxes = [];
+
+function getFilteredTasks() {
+  let ts = tasks;
+  if (activeCPOnly) ts = ts.filter(t => t.cp);
+  if (activePhase !== 'All') ts = ts.filter(t => t.phase === activePhase);
+  return ts;
+}
+
+function computeLayout(filtered) {
+  const ids = new Set(filtered.map(t => t.id));
+  const col = {};
+  const sorted = [...filtered].sort((a, b) => a.es - b.es || a.id - b.id);
+  sorted.forEach(t => {
+    const predCols = t.pred.filter(p => ids.has(p)).map(p => col[p] ?? -1);
+    col[t.id] = predCols.length ? Math.max(...predCols) + 1 : 0;
+  });
+  const colGroups = {};
+  filtered.forEach(t => { const c = col[t.id]; if (!colGroups[c]) colGroups[c] = []; colGroups[c].push(t); });
+
+  const pos = {};
+  Object.keys(colGroups).forEach(c => {
+    const group = colGroups[c].sort((a, b) => a.id - b.id);
+    group.forEach((t, i) => {
+      pos[t.id] = { x: Number(c) * (NW + PADX) + 48, y: i * (NH + PADY) + 48 };
+    });
+  });
+
+  const maxX = Math.max(...filtered.map(t => pos[t.id].x + NW)) + 60;
+  const maxY = Math.max(...filtered.map(t => pos[t.id].y + NH)) + 60;
+  return { pos, maxX, maxY };
+}
+
+// ── RENDER ────────────────────────────────────────
+function render() {
+  hitBoxes = [];
+  const filtered = getFilteredTasks();
+  if (!filtered.length) return;
+  const ids = new Set(filtered.map(t => t.id));
+  const { pos, maxX, maxY } = computeLayout(filtered);
+
+  const dpr = window.devicePixelRatio || 1;
+  canvas.width = maxX * dpr; canvas.height = maxY * dpr;
+  canvas.style.width = maxX + 'px'; canvas.style.height = maxY + 'px';
+  ctx.scale(dpr, dpr);
+  ctx.clearRect(0, 0, maxX, maxY);
+
+  // Grid lines (subtle)
+  ctx.strokeStyle = 'rgba(48,54,61,0.35)';
+  ctx.lineWidth = 0.5;
+  ctx.setLineDash([2, 6]);
+  for (let gx = 0; gx < maxX; gx += NW + PADX) {
+    ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, maxY); ctx.stroke();
+  }
+  ctx.setLineDash([]);
+
+  // ── EDGES ──────────────────────────────────────
+  filtered.forEach(t => {
+    const tp = pos[t.id]; if (!tp) return;
+    t.pred.filter(p => ids.has(p)).forEach(pid => {
+      const pp = pos[pid]; if (!pp) return;
+      const isCPEdge = t.cp && taskMap[pid]?.cp;
+      const isNew = NEW_PHASES.has(t.phase) || NEW_PHASES.has(taskMap[pid]?.phase);
+      const px = pp.x + NW, py = pp.y + NH / 2;
+      const qx = tp.x, qy = tp.y + NH / 2;
+      const mx = (px + qx) / 2;
+
+      ctx.beginPath();
+      if (isCPEdge) {
+        ctx.strokeStyle = 'rgba(192,57,43,0.55)';
+        ctx.lineWidth = 1.8;
+        ctx.setLineDash([]);
+      } else if (isNew) {
+        ctx.strokeStyle = 'rgba(57,208,208,0.4)';
+        ctx.lineWidth = 1;
+        ctx.setLineDash([4, 3]);
+      } else {
+        ctx.strokeStyle = 'rgba(46,160,67,0.3)';
+        ctx.lineWidth = 0.8;
+        ctx.setLineDash([3, 3]);
+      }
+      ctx.moveTo(px, py);
+      ctx.bezierCurveTo(mx, py, mx, qy, qx, qy);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Arrowhead
+      const arrowColor = isCPEdge ? 'rgba(192,57,43,0.6)' : isNew ? 'rgba(57,208,208,0.5)' : 'rgba(46,160,67,0.4)';
+      const angle = Math.atan2(qy - py, qx - mx * 0.01);
+      ctx.beginPath();
+      ctx.moveTo(qx, qy);
+      ctx.lineTo(qx - 9 * Math.cos(angle - 0.35), qy - 9 * Math.sin(angle - 0.35));
+      ctx.lineTo(qx - 9 * Math.cos(angle + 0.35), qy - 9 * Math.sin(angle + 0.35));
+      ctx.closePath();
+      ctx.fillStyle = arrowColor;
+      ctx.fill();
+    });
+  });
+
+  // ── NODES ──────────────────────────────────────
+  filtered.forEach(t => {
+    const p = pos[t.id]; if (!p) return;
+    const { x, y } = p;
+    const pc = getPC(t.phase);
+    const isNew = NEW_PHASES.has(t.phase);
+    const isHovered = t.id === hoveredTaskId;
+
+    // Shadow / glow
+    if (isHovered) {
+      ctx.shadowBlur = 18;
+      ctx.shadowColor = pc.border;
+    } else if (t.cp) {
+      ctx.shadowBlur = 6;
+      ctx.shadowColor = 'rgba(192,57,43,0.25)';
+    } else if (isNew) {
+      ctx.shadowBlur = 4;
+      ctx.shadowColor = 'rgba(57,208,208,0.2)';
+    } else {
+      ctx.shadowBlur = 0;
+    }
+
+    // Box
+    ctx.beginPath();
+    ctx.roundRect(x, y, NW, NH, 7);
+    ctx.fillStyle = pc.fill;
+    ctx.fill();
+    ctx.strokeStyle = isHovered ? pc.text : pc.border;
+    ctx.lineWidth = isHovered ? 1.5 : (t.cp ? 1.2 : 0.8);
+    ctx.stroke();
+    ctx.shadowBlur = 0;
+
+    // Top accent bar
+    ctx.beginPath();
+    ctx.roundRect(x, y, NW, 4, [7, 7, 0, 0]);
+    ctx.fillStyle = pc.border;
+    ctx.fill();
+
+    // ID badge (small circle)
+    ctx.beginPath();
+    ctx.roundRect(x + 5, y + 9, 20, 14, 3);
+    ctx.fillStyle = pc.border + '44';
+    ctx.fill();
+    ctx.strokeStyle = pc.border;
+    ctx.lineWidth = 0.8;
+    ctx.stroke();
+    ctx.fillStyle = pc.text;
+    ctx.font = 'bold 9px "Space Mono", monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText(t.id, x + 15, y + 20);
+
+    // Duration chip (top right)
+    const durTxt = t.dur + 'd';
+    ctx.font = '700 9px "Space Mono", monospace';
+    const durW = ctx.measureText(durTxt).width + 8;
+    ctx.beginPath();
+    ctx.roundRect(x + NW - durW - 4, y + 9, durW, 13, 3);
+    ctx.fillStyle = t.cp ? 'rgba(192,57,43,0.25)' : (isNew ? 'rgba(57,208,208,0.15)' : 'rgba(46,160,67,0.15)');
+    ctx.fill();
+    ctx.fillStyle = t.cp ? '#ff6b6b' : (isNew ? '#39d0d0' : '#56d364');
+    ctx.textAlign = 'right';
+    ctx.fillText(durTxt, x + NW - 8, y + 20);
+
+    // Task name
+    ctx.fillStyle = pc.text;
+    ctx.font = '500 10px "DM Sans", sans-serif';
+    ctx.textAlign = 'left';
+    let name = t.name;
+    if (ctx.measureText(name).width > NW - 10) name = name.slice(0, 14) + '…';
+    ctx.fillText(name, x + 5, y + 35);
+
+    // ES/EF row
+    ctx.fillStyle = pc.text + 'aa';
+    ctx.font = '8px "Space Mono", monospace';
+    ctx.fillText(`${t.es}→${t.ef}`, x + 5, y + 47);
+
+    // Float badge (non-critical)
+    if (!t.cp && t.tf > 0) {
+      ctx.fillStyle = '#56d36477';
+      ctx.textAlign = 'right';
+      ctx.font = '8px "Space Mono", monospace';
+      ctx.fillText(`TF:${t.tf}`, x + NW - 5, y + 47);
+    }
+
+    // New branch marker
+    if (isNew) {
+      ctx.fillStyle = '#39d0d0';
+      ctx.font = 'bold 7px "Space Mono", monospace';
+      ctx.textAlign = 'right';
+      ctx.fillText('✦NEW', x + NW - 5, y + 57 > y + NH ? y + NH - 3 : y + NH - 3);
+    }
+
+    hitBoxes.push({ x, y, w: NW, h: NH, task: t });
+  });
+
+  ctx.textAlign = 'left';
+}
+
+// ── TOOLTIP ───────────────────────────────────────
+canvas.addEventListener('mousemove', e => {
+  const rect = canvas.getBoundingClientRect();
+  const mx = e.clientX - rect.left, my = e.clientY - rect.top;
+  let found = null;
+  for (const h of hitBoxes) {
+    if (mx >= h.x && mx <= h.x + h.w && my >= h.y && my <= h.y + h.h) { found = h.task; break; }
+  }
+  if (found) {
+    canvas.style.cursor = 'pointer';
+    if (hoveredTaskId !== found.id) { hoveredTaskId = found.id; render(); }
+    const isNew = NEW_PHASES.has(found.phase);
+    tt.innerHTML = `
+      <h4>#${found.id} — ${found.name}</h4>
+      <div class="phase-tag">${found.phase}${isNew ? ' ✦' : ''}</div>
+      <div class="tooltip-grid">
+        <div class="tooltip-row"><span class="k">Duration</span><span class="v">${found.dur}d</span></div>
+        <div class="tooltip-row"><span class="k">Float TF/FF</span><span class="v">${found.tf}/${found.ff}</span></div>
+        <div class="tooltip-row"><span class="k">ES / EF</span><span class="v">${found.es} / ${found.ef}</span></div>
+        <div class="tooltip-row"><span class="k">LS / LF</span><span class="v">${found.ls} / ${found.lf}</span></div>
+      </div>
+      <span class="badge ${found.cp ? 'badge-cp' : 'badge-nc'}">${found.cp ? '★ Critical path' : '◆ Non-critical'}</span>`;
+    tt.style.display = 'block';
+    const tw = tt.offsetWidth, th = tt.offsetHeight;
+    tt.style.left = Math.min(e.clientX + 16, window.innerWidth - tw - 10) + 'px';
+    tt.style.top = Math.min(e.clientY - 10, window.innerHeight - th - 10) + 'px';
+  } else {
+    canvas.style.cursor = 'default';
+    tt.style.display = 'none';
+    if (hoveredTaskId !== null) { hoveredTaskId = null; render(); }
+  }
+});
+
+canvas.addEventListener('mouseleave', () => {
+  tt.style.display = 'none';
+  hoveredTaskId = null;
+  render();
+});
+
+render();
+</script>
+</body>
+</html>
